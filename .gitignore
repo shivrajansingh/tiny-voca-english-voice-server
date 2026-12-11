@@ -1,0 +1,6 @@
+.venv/
+.env
+tiny-voca-english/
+samples/*.wav
+__pycache__/
+*.pyc
