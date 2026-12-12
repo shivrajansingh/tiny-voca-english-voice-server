@@ -1,0 +1,45 @@
+# /etc/nginx/sites-available/tinyvoca.example.com
+# Run certbot first: certbot certonly --nginx -d tinyvoca.example.com
+server {
+    listen 80;
+    server_name tinyvoca.example.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name tinyvoca.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/tinyvoca.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/tinyvoca.example.com/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+
+    client_max_body_size 50m;
+
+    location / {
+        proxy_pass http://127.0.0.1:8882;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        # Speech takes time to synthesize: never buffer or cut a reply.
+        proxy_buffering off;
+        proxy_read_timeout 3600s;
+        proxy_send_timeout 3600s;
+    }
+}
+
+# Windows (this machine): nginx runs as a service from C:\nginx and proxies
+# https://tinyvoca.shivrajan.com to 127.0.0.1:8882. The hostname is a private
+# Cloudflare WARP address (100.96.0.10), so the certificate is issued with
+# DNS-01 instead of HTTP-01:
+#
+# - DNS: A record tinyvoca.shivrajan.com -> 100.96.0.10, DNS-only
+#   (cf dns records create -z shivrajan.com --body ...)
+# - Certificate: lego in C:\nginx\tools\lego, validating through the cf CLI
+#   (dns-hook.ps1 creates and deletes the _acme-challenge TXT record)
+# - Deployed: C:\nginx\conf\ssl\tinyvoca.shivrajan.com\{fullchain,privkey}.pem
+# - Renewal: the scheduled task "Nginx Let's Encrypt Renewal" runs daily at
+#   03:30 and reloads nginx only when a certificate actually changed

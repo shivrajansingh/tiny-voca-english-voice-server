@@ -125,19 +125,57 @@ roughly one to two orders of magnitude lower-latency than either.
 
 Benchmark audio is written to `samples/bench-*.wav`.
 
-## 4. Settings
+## 4. Put it behind HTTPS (this machine)
+
+nginx runs as a Windows service from `C:\nginx` and proxies
+`https://tinyvoca.shivrajan.com` to `127.0.0.1:8882`, with the same
+TLS and no-buffering settings as the Kokoro entry. This is already
+configured here; the steps below are what was done, kept for rebuilds.
+
+```powershell
+# DNS: private Cloudflare WARP address, DNS-only (no orange cloud)
+cf dns records create -z shivrajan.com --body '{"type":"A",...}'
+
+# Certificate: DNS-01 through the cf CLI (HTTP-01 cannot reach a WARP address)
+$env:EXEC_PATH = "C:\nginx\tools\lego\dns-hook.cmd"
+C:\nginx\tools\lego\lego.exe run --accept-tos --email <email> --dns exec `
+  --dns.propagation.disable-rns --domains tinyvoca.shivrajan.com `
+  --path C:\nginx\conf\lego
+
+# Deploy to C:\nginx\conf\ssl\tinyvoca.shivrajan.com\ and reload
+```
+
+- Certificates: `C:\nginx\conf\ssl\tinyvoca.shivrajan.com\{fullchain,privkey}.pem`,
+  copied from `C:\nginx\conf\lego\certificates\`
+- Issuer: lego in `C:\nginx\tools\lego`, validating through the `cf` CLI
+- Renewal: the scheduled task `Nginx Let's Encrypt Renewal` runs daily at
+  03:30, renews both `kokoro.shivrajan.com` and `tinyvoca.shivrajan.com`,
+  and reloads nginx only when a certificate actually changed
+- `nginx.conf.example` holds the server blocks (`/etc/nginx` form for a
+  Linux host; the Windows paths are documented in its footer)
+
+The phone must be on the same WARP network as the server. Use
+`https://tinyvoca.shivrajan.com` as the Speech Server for this model and
+`https://kokoro.shivrajan.com` for Kokoro.
+
+Verified from this machine: `GET /health` returns 200 over validated TLS
+(certificate CN=tinyvoca.shivrajan.com, Let's Encrypt, valid ~90 days;
+HTTP redirects 301 to HTTPS) and `POST /v1/audio/speech` returns a WAV in
+163 ms for a 5.5 s sentence.
+
+## 5. Settings
 
 See `.env.example`: `TINY_VOCA_PORT`, `MODEL_REPO`, `MODEL_DIR`,
 `TINY_VOCA_THREADS`, `DEFAULT_VOICE`, `HF_TOKEN`.
 
-## 5. Not yet ported from kokoro-voice-server
+## 6. Not yet ported from kokoro-voice-server
 
 - Sentence-by-sentence streaming responses (first audio before the whole
   clip is synthesized) — only worth it for long text at these speeds.
 - The `new_generation` rewrite step (chat model answers, then speaks).
-- Docker / nginx / HTTPS wiring, as in the Kokoro repo.
+- Docker packaging, as in the Kokoro repo.
 
-## 6. Security and credits
+## 7. Security and credits
 
 No authentication; do not expose it publicly as-is. The model repo, its
 dizione phonemizer code and lexicon are Apache-2.0 — see
