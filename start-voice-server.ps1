@@ -15,5 +15,5 @@ if (-not (Test-Path -LiteralPath $python)) {
     $python = "python"
 }
 
-$port = if ($env:TINY_VOCA_PORT) { $env:TINY_VOCA_PORT } else { "8882" }
+$port = if ($env:TINY_VOCA_PORT) { $env:TINY_VOCA_PORT } else { "8880" }
 & $python -m uvicorn proxy.main:app --host 0.0.0.0 --port $port

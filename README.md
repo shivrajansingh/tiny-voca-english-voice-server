@@ -34,26 +34,29 @@ python -m venv .venv
 .venv\Scripts\pip install -r requirements.txt
 .venv\Scripts\python scripts\download_model.py   # -> ./tiny-voca-english/ (27 MB)
 Copy-Item .env.example .env                       # optional; defaults work as-is
-.\start-voice-server.ps1                          # http://127.0.0.1:8882
+.\start-voice-server.ps1                          # http://127.0.0.1:8880
 ```
 
 Directly:
 
 ```powershell
-.venv\Scripts\python -m uvicorn proxy.main:app --host 0.0.0.0 --port 8882
-curl -s http://127.0.0.1:8882/health
+.venv\Scripts\python -m uvicorn proxy.main:app --host 0.0.0.0 --port 8880
+curl -s http://127.0.0.1:8880/health
 # {"status":"healthy","provider":"tiny-voca","model":"oddadmix/tiny-voca-english",
 #  "sample_rate":24000,"voices":["a000","am6","nf2","nm2","sf1","sm3","pf4","pm2"],...}
 ```
 
-Port 8882 is chosen so this can run alongside the Kokoro server on 8880.
+Port 8880 is the same port the Kokoro voice server used, so this server
+is a drop-in replacement: stop Kokoro first, then clients already
+pointing at that base URL (for example the Android app's Speech Server
+setting) keep working with no reconfiguration.
 The model loads at startup (about 1–2 s); `/health` returns 503 with the
 reason until it is ready. There is no auth — keep it on a private network.
 
 ## 2. Speak
 
 ```bash
-curl -s -X POST http://127.0.0.1:8882/v1/audio/speech \
+curl -s -X POST http://127.0.0.1:8880/v1/audio/speech \
   -H 'Content-Type: application/json' \
   -d '{"model":"tiny-voca-english","voice":"a000","input":"Hello.","response_format":"wav"}' \
   -o hello.wav
@@ -77,7 +80,7 @@ curl -s -X POST http://127.0.0.1:8882/v1/audio/speech \
 ```powershell
 .venv\Scripts\python benchmark.py                # direct engine + HTTP if a server is up
 .venv\Scripts\python benchmark.py --direct-only
-.venv\Scripts\python benchmark.py --http-only --url http://127.0.0.1:8882
+.venv\Scripts\python benchmark.py --http-only --url http://127.0.0.1:8880
 ```
 
 Measured 2026-12-12 on this machine: Intel i7-8650U (4 cores / 8 threads,
