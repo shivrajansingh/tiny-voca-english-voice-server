@@ -9,7 +9,7 @@ and reads back the X-* timing headers the server sends.
 Usage:
     .venv\\Scripts\\python benchmark.py                # direct + http if up
     .venv\\Scripts\\python benchmark.py --direct-only
-    .venv\\Scripts\\python benchmark.py --http-only --url http://127.0.0.1:8880
+    .venv\\Scripts\\python benchmark.py --http-only --url http://127.0.0.1:8882
     .venv\\Scripts\\python benchmark.py --voice a000 --speed 1.0 --repeats 5
 """
 
@@ -134,7 +134,7 @@ def run_http(url: str, voice: str, speed: float, repeats: int) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--url", default="http://127.0.0.1:8880")
+    parser.add_argument("--url", default="http://127.0.0.1:8882")
     parser.add_argument("--voice", default="a000")
     parser.add_argument("--speed", type=float, default=1.0)
     parser.add_argument("--repeats", type=int, default=5)
